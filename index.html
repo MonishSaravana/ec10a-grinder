@@ -45,7 +45,7 @@ table.gm td.ne{background:#e8f6ee;outline:3px solid #1f8a4c}.u{text-decoration:u
 <header><h1>EC10a Real Question Grinder</h1>
 <div class="stat">Core set <b id="hCore"></b><div class="bar" style="width:200px"><i id="hBar"></i></div></div>
 <div class="stat">Real past-exam questions done <b id="hReal"></b></div>
-<div class="stat">Accuracy <b id="hAcc">-</b></div><div class="stat">To redo <b id="hRedo">0</b></div><div class="stat">Core time left <b id="hEta">-</b></div></header>
+<div class="stat">Accuracy <b id="hAcc">-</b></div><div class="stat">To redo <b id="hRedo">0</b></div><div class="stat" title="Questions left in the Core set times your typical (median) time per question, plus about 25 seconds per question to read the explanation. Uses 1.4 min per question until you have answered 5. Time while this tab is in the background does not count.">Core time left (your pace) <b id="hEta">-</b></div></header>
 <div class="wrap"><aside id="side"></aside><main>
 <div class="modes">
 <button class="btn pri" id="mNext">Smart next</button><button class="btn" id="mRedo">Redo misses and guesses</button><button class="btn" id="mOver">Coverage by lecture</button>
@@ -260,7 +260,7 @@ function md(s){const lines=(s||'').split('\n');let out='',tb=[];const flush=()=>
 for(const ln of lines){if(/^\s*\|/.test(ln))tb.push(ln);else{flush();out+=ln.trim()?inl(ln)+'<br>':'<br>'}}flush();return out}
 function lecStats(k){const R=D.qs.filter(q=>q.l===k&&q.real);const C=D.qs.filter(q=>q.l===k&&q.ph==='core');let n=0,ok=0;D.qs.filter(q=>q.l===k).forEach(q=>(S.ans[q.id]||[]).forEach(a=>{n++;if(a.ok)ok++}));
 return{cDone:C.filter(q=>S.ans[q.id]).length,cTot:C.length,rDone:R.filter(q=>S.ans[q.id]).length,rTot:R.length,n,ok}}
-function avgMin(){const ts=[];Object.values(S.ans).forEach(h=>h.forEach(a=>{if(a.s&&a.s<600)ts.push(a.s)}));if(ts.length<5)return 1.4;return ts.slice(-40).reduce((x,y)=>x+y,0)/Math.min(40,ts.length)/60+0.4}
+function avgMin(){const ts=[];Object.values(S.ans).forEach(h=>h.forEach(a=>{if(a.s)ts.push(Math.min(a.s,240))}));if(ts.length<5)return 1.4;const r=ts.slice(-40).sort((x,y)=>x-y),m=r.length>>1,med=r.length%2?r[m]:(r[m-1]+r[m])/2;return med/60+0.4}
 function header(){const C=D.qs.filter(q=>q.ph==='core'),R=D.qs.filter(q=>q.real);const cd=C.filter(q=>S.ans[q.id]).length;
 hCore.textContent=cd+'/'+C.length;hBar.style.width=(100*cd/C.length)+'%';hReal.textContent=R.filter(q=>S.ans[q.id]).length+'/'+R.length;
 let n=0,ok=0;Object.values(S.ans).forEach(h=>h.forEach(a=>{n++;if(a.ok)ok++}));hAcc.textContent=n?Math.round(100*ok/n)+'% of '+n:'-';
@@ -282,6 +282,7 @@ if(hasAnim(cur)&&!cur.im&&!cur.svg)h+='<div class="small" style="margin-bottom:6
 h+=cur.o.map(([k,t])=>'<button class="opt" data-k="'+k+'"><b>'+k+'.</b><span class="t">'+md(t).replace(/<br>$/,'')+'</span><span class="xo" title="Cross out (or right-click, or Shift+number)">cross out</span></button>').join('');
 h+='<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px"><button class="btn pri" id="chk" disabled>Check answer (Enter)</button><label class="g" style="margin:0"><input type="checkbox" id="gs"> I\'m guessing / not sure (G)</label></div><div id="out"></div></div>';view.innerHTML=h;
 view.querySelectorAll('.opt').forEach(b=>{b.onclick=e=>{if(e.target.closest('.xo')){strike(b.dataset.k);return}select(b.dataset.k)};b.oncontextmenu=e=>{if(answered)return;e.preventDefault();strike(b.dataset.k)}});chk.onclick=()=>{if(picked)answer(picked)};gs.onchange=e=>guess=e.target.checked;tick();scrollTo({top:0})}
+let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(hidAt){if(!answered)t0+=Date.now()-hidAt;hidAt=0}});
 let th=null;function tick(){clearInterval(th);th=setInterval(()=>{const el=document.getElementById('tm');if(!el||answered){clearInterval(th);return}const s=Math.floor((Date.now()-t0)/1000);el.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');el.style.color=s>estMin(cur)*60?'var(--bad)':''},500)}
 const GL={p1:'Supply and demand shifts',p2:'Price ceilings and floors',p3:'Taxes',p4:'Monopoly',p5:'Labor market and monopsony',p6:'Nash equilibrium',p7:'Externalities'};
 function isGraphQ(q){if(q.im||q.svg)return true;const x=(q.s+' '+q.o.map(o=>o[1]).join(' ')).toLowerCase();
