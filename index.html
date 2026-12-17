@@ -45,7 +45,7 @@ table.gm td.ne{background:#e8f6ee;outline:3px solid #1f8a4c}.u{text-decoration:u
 <header><h1>EC10a Real Question Grinder</h1>
 <div class="stat">Core set <b id="hCore"></b><div class="bar" style="width:200px"><i id="hBar"></i></div></div>
 <div class="stat">Real past-exam questions done <b id="hReal"></b></div>
-<div class="stat">Accuracy <b id="hAcc">-</b></div><div class="stat">To redo <b id="hRedo">0</b></div><div class="stat" title="Questions left in the Core set times your typical (median) time per question, plus about 25 seconds per question to read the explanation. Uses 1.4 min per question until you have answered 5. Time while this tab is in the background does not count.">Core time left (your pace) <b id="hEta">-</b></div></header>
+<div class="stat">Accuracy <b id="hAcc">-</b></div><div class="stat">To redo <b id="hRedo">0</b></div><div class="stat" title="Questions left in the Core set times your pace over your last 8 questions (time from one answer to the next, so reading the explanation counts). Gaps over 6 minutes count as breaks and are skipped. Uses 1.4 min per question until there is enough data.">Core time left (last 8 Qs pace) <b id="hEta">-</b></div></header>
 <div class="wrap"><aside id="side"></aside><main>
 <div class="modes">
 <button class="btn pri" id="mNext">Smart next</button><button class="btn" id="mRand" title="Random questions from any unit and lecture, in any order">Random rapid fire</button><button class="btn" id="mRedo">Redo misses and guesses</button><button class="btn" id="mOver">Coverage by lecture</button>
@@ -260,7 +260,11 @@ function md(s){const lines=(s||'').split('\n');let out='',tb=[];const flush=()=>
 for(const ln of lines){if(/^\s*\|/.test(ln))tb.push(ln);else{flush();out+=ln.trim()?inl(ln)+'<br>':'<br>'}}flush();return out}
 function lecStats(k){const R=D.qs.filter(q=>q.l===k&&q.real);const C=D.qs.filter(q=>q.l===k&&q.ph==='core');let n=0,ok=0;D.qs.filter(q=>q.l===k).forEach(q=>(S.ans[q.id]||[]).forEach(a=>{n++;if(a.ok)ok++}));
 return{cDone:C.filter(q=>S.ans[q.id]).length,cTot:C.length,rDone:R.filter(q=>S.ans[q.id]).length,rTot:R.length,n,ok}}
-function avgMin(){const ts=[];Object.values(S.ans).forEach(h=>h.forEach(a=>{if(a.s)ts.push(Math.min(a.s,240))}));if(ts.length<5)return 1.4;const r=ts.slice(-40).sort((x,y)=>x-y),m=r.length>>1,med=r.length%2?r[m]:(r[m-1]+r[m])/2;return med/60+0.4}
+function avgMin(){const all=[];Object.values(S.ans).forEach(h=>h.forEach(a=>all.push(a)));all.sort((x,y)=>(x.n||0)-(y.n||0));
+const gaps=[];for(let i=1;i<all.length;i++){const a=all[i-1].at,b=all[i].at;if(a&&b){const g=(b-a)/1000;if(g>0&&g<=360)gaps.push(g)}}
+const med=r=>{r=r.slice().sort((x,y)=>x-y);const m=r.length>>1;return r.length%2?r[m]:(r[m-1]+r[m])/2};
+if(gaps.length>=3)return med(gaps.slice(-8))/60;
+const ts=all.filter(a=>a.s).map(a=>Math.min(a.s,240));if(ts.length<3)return 1.4;return med(ts.slice(-8))/60+0.4}
 function header(){const C=D.qs.filter(q=>q.ph==='core'),R=D.qs.filter(q=>q.real);const cd=C.filter(q=>S.ans[q.id]).length;
 hCore.textContent=cd+'/'+C.length;hBar.style.width=(100*cd/C.length)+'%';hReal.textContent=R.filter(q=>S.ans[q.id]).length+'/'+R.length;
 let n=0,ok=0;Object.values(S.ans).forEach(h=>h.forEach(a=>{n++;if(a.ok)ok++}));hAcc.textContent=n?Math.round(100*ok/n)+'% of '+n:'-';
@@ -296,7 +300,7 @@ function select(k){if(answered)return;if(S.view&&(S.view.x||[]).includes(k))stri
 function resetQ(){const h=S.ans[cur.id];if(h&&h.length){h.pop();if(!h.length)delete S.ans[cur.id];}if(S.view)delete S.view.answered;save();header();show(cur.id,'Question reset. Try it again.')}
 function estMin(q){const w=(q.s+' '+q.o.map(o=>o[1]).join(' ')).split(/\s+/).length;const calc=/\$\s?\d|\d+\s*(units|hours|dollars)|table|payoff|calculate|how many|what is the (price|quantity|value)/i.test(q.s);let m=w/200+(calc?1.2:isGraphQ(q)?0.8:0.4);m=Math.max(1,Math.min(4,Math.round(m*2)/2));return m}
 function hasAnim(q){const sp=SPECS[q.id];return !!(sp&&sp.scene!=='skip'&&sp.steps&&sp.steps.length)}
-function answer(k,restore){if(answered)return;answered=true;let ok=k===cur.a,s=Math.round((Date.now()-t0)/1000);if(restore){const l=last(cur.id);guess=!!(l&&l.g);s=l?l.s:0;}else{(S.ans[cur.id]=S.ans[cur.id]||[]).push({c:k,ok,g:guess,s,n:nAns()+1});S.view.answered=k;save();}
+function answer(k,restore){if(answered)return;answered=true;let ok=k===cur.a,s=Math.round((Date.now()-t0)/1000);if(restore){const l=last(cur.id);guess=!!(l&&l.g);s=l?l.s:0;}else{(S.ans[cur.id]=S.ans[cur.id]||[]).push({c:k,ok,g:guess,s,n:nAns()+1,at:Date.now()});S.view.answered=k;save();}
 view.querySelectorAll('.opt').forEach(b=>{if(b.dataset.k===cur.a)b.classList.add('right');else if(b.dataset.k===k)b.classList.add('wrong');b.disabled=true});gs.disabled=true;view.querySelectorAll('.xo').forEach(x=>x.remove());const c0=document.getElementById('chk');if(c0)c0.style.display='none';
 let h='<div class="res '+(ok?'ok':'no')+'"><h4>'+(ok?(guess?'Right, but you were guessing. It will come back.':'Right.'):'Not quite. Answer: '+cur.a+'. It will come back.')+'</h4>';
 if(cur.e)h+='<p>'+md(cur.e)+'</p>';h+='<p class="small">Source: '+esc(cur.src)+(cur.real?' (Canvas > Past Exams has the PDFs for Fall 2019 to 2025 finals and midterms)':'')+'</p>';
