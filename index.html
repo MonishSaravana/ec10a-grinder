@@ -48,8 +48,8 @@ table.gm td.ne{background:#e8f6ee;outline:3px solid #1f8a4c}.u{text-decoration:u
 <div class="stat">Accuracy <b id="hAcc">-</b></div><div class="stat">To redo <b id="hRedo">0</b></div><div class="stat" title="Questions left in the Core set times your typical (median) time per question, plus about 25 seconds per question to read the explanation. Uses 1.4 min per question until you have answered 5. Time while this tab is in the background does not count.">Core time left (your pace) <b id="hEta">-</b></div></header>
 <div class="wrap"><aside id="side"></aside><main>
 <div class="modes">
-<button class="btn pri" id="mNext">Smart next</button><button class="btn" id="mRedo">Redo misses and guesses</button><button class="btn" id="mOver">Coverage by lecture</button>
-<span class="small">Unit order: <select id="ord" class="btn" style="padding:5px 8px"><option value="4123">Unit 4 first, then 1, 2, 3</option><option value="1234">Units 1, 2, 3, 4</option></select></span></div>
+<button class="btn pri" id="mNext">Smart next</button><button class="btn" id="mRand" title="Random questions from any unit and lecture, in any order">Random rapid fire</button><button class="btn" id="mRedo">Redo misses and guesses</button><button class="btn" id="mOver">Coverage by lecture</button>
+<span class="small" id="rpw" style="display:none">Random from: <select id="rp" class="btn" style="padding:5px 8px"><option value="real">Real past-exam questions (362)</option><option value="all">Real + ec10.io AI practice (4,400+)</option></select></span><span class="small" id="ordw">Unit order: <select id="ord" class="btn" style="padding:5px 8px"><option value="4123">Unit 4 first, then 1, 2, 3</option><option value="1234">Units 1, 2, 3, 4</option></select></span></div>
 <div id="view"></div>
 <p class="small" style="margin-top:30px">Keys: <span class="kbd">A</span>-<span class="kbd">E</span> or <span class="kbd">1</span>-<span class="kbd">5</span> pick, <span class="kbd">Enter</span> check, <span class="kbd">Shift</span>+number or right-click cross out, <span class="kbd">G</span> "guessing", <span class="kbd">Enter</span> next. Progress saves in this browser.
 <button class="btn" id="rst" style="padding:3px 8px;font-size:12px">Reset all</button></p>
@@ -304,20 +304,21 @@ h+='<button class="btn pri" id="nx">Next (Enter)</button> <button class="btn" id
 out.innerHTML=h;nx.onclick=next;rq.onclick=resetQ;const wa=document.getElementById('wa');if(wa)wa.onclick=()=>{wa.style.display='none';ANIM.mount(document.getElementById('animbox'),SPECS[cur.id])};const sm=document.getElementById('sim');if(sm)sm.onclick=similar;header()}
 function similar(){const c=D.qs.filter(q=>q.id!==cur.id&&!S.ans[q.id]&&(q.f===cur.f));const c2=c.length?c:D.qs.filter(q=>q.id!==cur.id&&!S.ans[q.id]&&q.t===cur.t&&q.l===cur.l);
 if(!c2.length)return next();const q=c2.sort((a,b)=>b.real-a.real)[0];show(q.id,'Same idea, different question.')}
-function next(){mode==='redo'?redo():pick()}
+function next(){mode==='redo'?redo():mode==='random'?rand():pick()}
+function rand(){const all=S.rp==='all';const pool=D.qs.filter(q=>all||q.real);let src=pool.filter(q=>!S.ans[q.id]&&!recent.includes(q.id));if(!src.length)src=pool.filter(q=>!recent.includes(q.id));if(!src.length)src=pool;const q=src[Math.floor(Math.random()*src.length)];show(q.id,null)}
 function redo(){const ids=Object.keys(S.ans).filter(id=>redoNeeded(id)&&(!lf||Q[id].l===lf)&&!recent.includes(id));if(!ids.length){view.innerHTML='<div class="banner">Nothing to redo. Nice.</div>';return}show(ids[Math.floor(Math.random()*ids.length)],'Redo: you missed or guessed this before.')}
 function over(){S.view={mode:'over',lf};save();let h='<div class="card"><h3 style="margin-top:0">Coverage by lecture</h3><table class="ov"><tr><th>Lecture / section</th><th>Core</th><th>Real questions</th><th>Accuracy</th></tr>';
 lecOrder().forEach(k=>{const st=lecStats(k);h+='<tr><td><a href="#" data-k="'+k+'">'+esc(L[k].n)+'</a></td><td>'+st.cDone+'/'+st.cTot+'</td><td>'+st.rDone+'/'+st.rTot+'</td><td>'+(st.n?Math.round(100*st.ok/st.n)+'%':'-')+'</td></tr>'});
 h+='</table><p class="small">Lectures with 0 real questions (new this year, like the AI lecture and Mankiw) use ec10.io practice questions instead. Read those parts of the Must-Know doc too.</p></div>';view.innerHTML=h;
 view.querySelectorAll('a[data-k]').forEach(a=>a.onclick=e=>{e.preventDefault();lf=a.dataset.k;mode='next';btns();pick();header()})}
-function btns(){mNext.classList.toggle('on',mode==='next');mRedo.classList.toggle('on',mode==='redo');mOver.classList.toggle('on',mode==='over')}
-mNext.onclick=()=>{mode='next';btns();pick()};mRedo.onclick=()=>{mode='redo';btns();redo()};mOver.onclick=()=>{mode='over';btns();over()};
+function btns(){[['mNext','next'],['mRand','random'],['mRedo','redo'],['mOver','over']].forEach(([b,m])=>document.getElementById(b).classList.toggle('pri',mode===m));mRand.classList.toggle('on',mode==='random');rpw.style.display=mode==='random'?'':'none';ordw.style.display=mode==='random'?'none':'';mNext.classList.toggle('on',mode==='next');mRedo.classList.toggle('on',mode==='redo');mOver.classList.toggle('on',mode==='over')}
+mNext.onclick=()=>{mode='next';btns();pick()};mRand.onclick=()=>{mode='random';btns();rand()};rp.value=S.rp||'real';rp.onchange=e=>{S.rp=e.target.value;save();if(mode==='random')rand()};mRedo.onclick=()=>{mode='redo';btns();redo()};mOver.onclick=()=>{mode='over';btns();over()};
 ord.onchange=e=>{S.ord=e.target.value;save();header();if(mode==='next')pick()};
 document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'||e.metaKey||e.ctrlKey)return;if(e.shiftKey&&cur&&!answered){const m=e.code.match(/^(?:Digit([1-5])|Key([A-E]))$/);if(m){const k=m[1]?'ABCDE'[m[1]-1]:m[2];if(cur.o.some(o=>o[0]===k)){e.preventDefault();strike(k);return}}}let k=e.key.toUpperCase();if(/^[1-5]$/.test(k))k='ABCDE'[+k-1];
 if(cur&&!answered&&k.length===1&&cur.o.some(o=>o[0]===k))select(k);else if(e.key==='Enter'&&cur&&!answered&&picked)answer(picked);else if(k==='G'&&cur&&!answered){gs.checked=!gs.checked;guess=gs.checked}else if(e.key==='Enter'&&answered)next()});
 rst.onclick=()=>{if(confirm('Erase all progress?')){S={ans:{},ord:S.ord};save();header();pick()}};
 header();
 (function restore(){const v=S.view;if(v&&v.mode==='over'){mode='over';lf=v.lf||null;btns();header();over();return}
-if(v&&v.id&&Q[v.id]){lf=v.lf||null;mode=v.mode==='redo'?'redo':'next';btns();header();const a=v.answered,xs=(v.x||[]).slice();show(v.id,v.note);xs.forEach(strike);if(a){S.view.answered=a;save();const g=document.getElementById('gs');answer(a,true);}return}
+if(v&&v.id&&Q[v.id]){lf=v.lf||null;mode=['redo','random'].includes(v.mode)?v.mode:'next';btns();header();const a=v.answered,xs=(v.x||[]).slice();show(v.id,v.note);xs.forEach(strike);if(a){S.view.answered=a;save();const g=document.getElementById('gs');answer(a,true);}return}
 btns();pick()})();
 </script></body></html>
