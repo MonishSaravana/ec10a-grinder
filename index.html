@@ -274,12 +274,14 @@ function side(){let h='<button class="tp'+(lf===null?' on':'')+'" data-k=""><div
 o.forEach(u=>{h+='<h3>Unit '+u+'</h3>';D.lectures.filter(l=>l.u===u).forEach(l=>{const st=lecStats(l.k);h+='<button class="tp'+(lf===l.k?' on':'')+'" data-k="'+l.k+'"><div class="nm"><span><span class="dot" style="background:'+col(st)+'"></span>'+esc(l.n.replace(/^(Lecture|Section) /,m=>m[0]))+'</span><span>'+st.cDone+'/'+st.cTot+(st.n?' · '+Math.round(100*st.ok/st.n)+'%':'')+'</span></div><div class="bar"><i style="width:'+(100*st.cDone/st.cTot)+'%"></i></div></button>'})});
 side_el.innerHTML=h;side_el.querySelectorAll('.tp').forEach(b=>b.onclick=()=>{lf=b.dataset.k||null;mode='next';btns();pick()})}
 const side_el=document.getElementById('side');
-function pick(){const tot=nAns();const due=Object.keys(S.ans).filter(id=>redoNeeded(id)&&(!lf||Q[id].l===lf)&&tot-(last(id).n||0)>=8&&!recent.includes(id));
+function pick(){const coreLeft=k=>D.qs.find(q=>q.l===k&&q.ph==='core'&&!S.ans[q.id]);
+if(lf&&!coreLeft(lf)){const o=lecOrder(),i=o.indexOf(lf),nx=[...o.slice(i+1),...o.slice(0,i)].find(k=>coreLeft(k));if(nx){const prev=lf;lf=nx;header();return show(coreLeft(nx).id,'Done with '+L[prev].n+'. Moving on to '+L[nx].n+'.')}}
+const tot=nAns();const due=Object.keys(S.ans).filter(id=>redoNeeded(id)&&(!lf||Q[id].l===lf)&&tot-(last(id).n||0)>=8&&!recent.includes(id));
 if(due.length&&Math.random()<.3)return show(due[0],'Coming back to one you missed or guessed. Answer it cold.');
 const ks=lf?[lf]:lecOrder();for(const ph of['core','more']){for(const k of ks){const q=D.qs.find(q=>q.l===k&&q.ph===ph&&!S.ans[q.id]);if(q)return show(q.id,ph==='more'&&!lf?'Core set done. These are the remaining real past-exam questions.':null)}}
 const ex=D.qs.filter(q=>(!lf||q.l===lf)&&!S.ans[q.id]);if(ex.length)return show(ex[Math.floor(Math.random()*ex.length)].id,'All real questions done here. This is ec10.io extra practice (AI-written).');
 view.innerHTML='<div class="banner">Nothing left here.</div>'}
-function show(id,note){cur=Q[id];guess=false;answered=false;picked=null;t0=Date.now();S.view={id,note:note||null,lf,mode};save();recent.push(id);if(recent.length>6)recent.shift();
+function show(id,note){side();cur=Q[id];guess=false;answered=false;picked=null;t0=Date.now();S.view={id,note:note||null,lf,mode};save();recent.push(id);if(recent.length>6)recent.shift();
 const C=D.qs.filter(q=>q.ph==='core');let h='';if(!lf&&C.every(q=>S.ans[q.id]))h+='<div class="banner"><b>Core set done.</b> Clear "Redo misses and guesses", then take your mock finals.</div>';if(note)h+='<div class="hint">'+note+'</div>';
 h+='<div class="card"><div class="meta">'+(cur.real?(cur.x>1?'<span class="tag hot">Real exam question, used on '+cur.x+' exams</span>':'<span class="tag">Real exam question</span>'):'<span class="tag ai">ec10.io practice</span>')+(cur.real?'<span>From: <b>'+esc(cur.src)+'</b></span>':'')+'<span><b>'+esc(L[cur.l].n)+'</b></span><span>'+esc(cur.t)+'</span><span id="tm">0:00</span><span title="Estimated time for this question. The timer turns red after it.">aim ~'+estMin(cur)+' min</span></div>';
 if(hasAnim(cur)&&!cur.im&&!cur.svg)h+='<div class="small" style="margin-bottom:6px">Graph question: sketch it on paper before you answer.</div>';h+='<div class="stem">'+md(cur.s)+(cur.im?'<img src="'+cur.im+'">':'')+(cur.svg||'')+'</div>';
